@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "generatedAt": "2026-07-28T00:00:00.000Z",
+  "agent": "github-copilot",
+  "skills": [
+    {
+      "id": "data-analysis",
+      "name": "Data Analysis",
+      "source": "https://www.skills.sh/",
+      "description": "Skill para análisis de datos"
+    },
+    {
+      "id": "financial-analysis",
+      "name": "Financial Analysis",
+      "source": "https://www.skills.sh/",
+      "description": "Skill para análisis financiero"
+    },
+    {
+      "id": "html",
+      "name": "HTML",
+      "source": "https://www.skills.sh/",
+      "description": "Skill para desarrollo con HTML"
+    },
+    {
+      "id": "css",
+      "name": "CSS",
+      "source": "https://www.skills.sh/",
+      "description": "Skill para desarrollo con CSS"
+    },
+    {
+      "id": "javascript",
+      "name": "JavaScript",
+      "source": "https://www.skills.sh/",
+      "description": "Skill para desarrollo con JavaScript"
+    },
+    {
+      "id": "python",
+      "name": "Python",
+      "source": "https://www.skills.sh/",
+      "description": "Skill para desarrollo con Python"
+    },
+    {
+      "id": "ux-ui",
+      "name": "UX/UI",
+      "source": "https://www.skills.sh/",
+      "description": "Skill para diseño UX/UI"
+    }
+  ]
+}

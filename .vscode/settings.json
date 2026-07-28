@@ -1,0 +1,8 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^where\\.exe winget; where\\.exe choco; where\\.exe git$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    }
+}

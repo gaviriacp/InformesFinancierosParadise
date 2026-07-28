@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Financiero Ejecutivo</title>
+  <style>
+    :root { --bg:#07111f; --panel:#111827; --text:#e5e7eb; --muted:#94a3b8; --border:#334155; --green:#34d399; --red:#f87171; --blue:#60a5fa; --amber:#fbbf24; }
+    body { margin:0; font-family:Segoe UI, Arial, sans-serif; background:linear-gradient(135deg,#020617,#0f172a); color:var(--text); }
+    .wrap { max-width:1280px; margin:0 auto; padding:24px; }
+    .hero, .card { background:rgba(17,24,39,.95); border:1px solid var(--border); border-radius:18px; box-shadow:0 10px 25px rgba(0,0,0,.22); }
+    .hero { padding:24px; margin-bottom:18px; }
+    .hero h1 { margin:0 0 8px; font-size:2rem; text-align:center; }
+    .hero p { margin:0; color:var(--muted); text-align:center; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:24px; row-gap:28px; margin-bottom:18px; }
+    .card { padding:16px; margin-bottom:18px; }
+    .kpi .label { color:var(--muted); font-size:.9rem; }
+    .kpi .value { font-size:1.4rem; font-weight:700; margin-top:6px; }
+    .kpi .small { color:var(--muted); margin-top:8px; font-size:.85rem; }
+    .positive { color:var(--green); }
+    .negative { color:var(--red); }
+    .neutral { color:var(--amber); }
+    .section-title { margin:0 0 10px; font-size:1.05rem; }
+    table { width:100%; border-collapse:collapse; margin-top:12px; }
+    th, td { padding:10px 8px; border-bottom:1px solid var(--border); text-align:left; }
+    th { color:var(--muted); font-size:.8rem; text-transform:uppercase; }
+    .pill { display:inline-block; padding:4px 8px; border-radius:999px; background:rgba(96,165,250,.16); color:#bfdbfe; font-size:.78rem; }
+    .muted { color:var(--muted); }
+    .insight-list { display:grid; gap:12px; margin-top:12px; }
+    .insight-item { padding:16px 16px 14px; border-radius:16px; background:rgba(148,163,184,.08); border:1px solid rgba(148,163,184,.18); box-shadow:0 10px 30px rgba(2,6,23,.12); }
+    .insight-badge { display:inline-flex; align-items:center; gap:8px; padding:5px 10px; border-radius:999px; background:rgba(96,165,250,.12); color:#bfdbfe; font-size:.78rem; margin-bottom:10px; font-weight:700; }
+    .insight-item p { margin:0; color:#d1d5db; line-height:1.65; font-size:.94rem; }
+    .participation-item { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+    .participation-row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .participation-label { color:#e2e8f0; font-weight:600; font-size:.95rem; }
+    .participation-value { color:#a5b4fc; font-size:.9rem; min-width:52px; text-align:right; }
+    .progress { width:100%; height:10px; border-radius:999px; background:rgba(148,163,184,.16); overflow:hidden; margin-top:4px; }
+    .progress-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,var(--blue),var(--green)); box-shadow:0 2px 10px rgba(96,165,250,.28); }
+    .progress-fill[data-percent="0"] { background:rgba(148,163,184,.3); }
+    /* Bar chart improvements: horizontal scroll, fixed min-width per bar, value labels and tooltips */
+    .chart-wrapper { margin-top:12px; }
+    .bar { display:flex; align-items:flex-end; gap:16px; height:240px; overflow-x:auto; padding:12px 4px 4px 4px; position:relative; }
+    .bar::before { content:''; position:absolute; left:0; bottom:0; width:100%; height:1px; background:rgba(148,163,184,.24); }
+    .bar-item { flex:0 0 72px; min-width:72px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:8px; position:relative; height:100%; }
+    .bar-fill { width:100%; background:linear-gradient(180deg,var(--blue),var(--green)); border-radius:16px 16px 0 0; box-shadow:0 8px 20px rgba(2,6,23,.28); min-height:28px; transition:filter .2s ease; position:relative; }
+    .valueLabel { display:block; color:#fff; font-size:.64rem; font-weight:700; padding:4px 6px; border-radius:999px; background:rgba(15,23,42,.88); max-width:72px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center; }
+    .periodLabel { font-size:.75rem; color:var(--muted); text-align:center; line-height:1.1; margin-top:4px; }
+    .bar-item .tooltip { position:absolute; left:50%; transform:translateX(-50%); bottom:100%; margin-bottom:8px; background:rgba(15,23,42,.98); color:var(--text); padding:8px 10px; border-radius:10px; font-size:.78rem; display:none; white-space:nowrap; border:1px solid var(--border); z-index:2; }
+    .bar-item:hover .tooltip { display:block; }
+    .bar-item:hover .bar-fill { filter:brightness(1.08); }
+    .bar-item span.periodLabel small{ display:block; font-size:10px; color:var(--muted); margin-top:2px; }
+    .legend { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; color:var(--muted); font-size:.9rem; }
+    .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+    @media (max-width:720px){ .wrap{padding:14px;} .hero h1{font-size:1.45rem;} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>Dashboard Financiero Ejecutivo</h1>
+      <p>Resumen ejecutivo elaborado solo con datos extraídos de los PDF PYG del proyecto, expresados en pesos colombianos (COP).</p>
+    </section>
+    <section class="grid" id="kpis"></section>
+    <section class="card">
+      <h2 class="section-title">Resultado operacional por periodo</h2>
+      <p class="muted" style="margin:6px 0 10px;">Las barras representan el <strong>Resultado Operacional</strong> (utilidad operacional) por periodo, extraído directamente de los archivos PYG. Los valores están expresados en pesos colombianos (COP). Pase el cursor sobre una barra para ver el valor exacto.</p>
+      <div class="chart-wrapper">
+        <div class="bar" id="bars" aria-label="Resultado operacional por periodo" role="img"></div>
+      </div>
+      <div class="legend"><span><i class="dot" style="background:var(--blue)"></i> Barras ordenadas por fecha cronológica. Valores visibles dentro de cada barra.</span></div>
+    </section>
+    <section class="grid">
+      <div class="card">
+        <h2 class="section-title">Variación mes a mes</h2>
+        <table>
+          <thead><tr><th>Periodo</th><th>Diferencia</th><th>%</th><th>Estado</th></tr></thead>
+          <tbody id="monthly"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2 class="section-title">Participación por rubro</h2>
+        <div id="participation"></div>
+      </div>
+    </section>
+    <section class="grid">
+      <div class="card">
+        <h2 class="section-title">Hallazgos ejecutivos</h2>
+        <div id="insights"></div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">Detalle de periodos</h2>
+        <table>
+          <thead><tr><th>Periodo</th><th>Gastos</th><th>Resultado</th></tr></thead>
+          <tbody id="detail"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <script>
+    const periods = [{"label": "Enero 2025", "year": 2025, "month": "ENERO", "month_order": 1, "cost_of_sales": 1191715100.0, "operating_expenses": 2879271473.0, "operating_result": 1687256370.0, "other_expenses": 113608844.0, "other_income": null, "source": "PYG ENERO 2025.pdf", "total_expenses": 4184595417.0}, {"label": "Febrero 2025", "year": 2025, "month": "FEBRERO", "month_order": 2, "cost_of_sales": 2166755700.0, "operating_expenses": 5799230011.0, "operating_result": 3632174295.0, "other_expenses": 811375123.0, "other_income": null, "source": "PYG FEBRERO 2025.pdf", "total_expenses": 8777360834.0}, {"label": "Marzo 2025", "year": 2025, "month": "MARZO", "month_order": 3, "cost_of_sales": 3440086000.0, "operating_expenses": 8963154819.0, "operating_result": 5522768870.0, "other_expenses": 959970515.0, "other_income": null, "source": "PYG  MARZO 2025.pdf", "total_expenses": 13363211334.0}, {"label": "Abril 2025", "year": 2025, "month": "ABRIL", "month_order": 4, "cost_of_sales": 4564684700.0, "operating_expenses": 11996773698.0, "operating_result": 7431789143.0, "other_expenses": 1239662967.0, "other_income": null, "source": "PYG ABRIL 2025.pdf", "total_expenses": 17801121365.0}, {"label": "Mayo 2025", "year": 2025, "month": "MAYO", "month_order": 5, "cost_of_sales": 6166049800.0, "operating_expenses": 14949608085.0, "operating_result": 9079801105.0, "other_expenses": 1369046569.0, "other_income": null, "source": "PYG MAYO 2025.pdf", "total_expenses": 22484704454.0}, {"label": "Junio 2025", "year": 2025, "month": "JUNIO", "month_order": 6, "cost_of_sales": 7303360400.0, "operating_expenses": 18077570242.0, "operating_result": 9400272691.0, "other_expenses": 1648176541.0, "other_income": null, "source": "PYG JUNIO 2025.pdf", "total_expenses": 27029107183.0}, {"label": "Julio 2025", "year": 2025, "month": "JULIO", "month_order": 7, "cost_of_sales": 8317314500.0, "operating_expenses": 21177539780.0, "operating_result": 9276246251.0, "other_expenses": 1807413960.0, "other_income": null, "source": "PYG  JULIO 2025.pdf", "total_expenses": 31302268240.0}, {"label": "Agosto 2025", "year": 2025, "month": "AGOSTO", "month_order": 8, "cost_of_sales": 9585857157.0, "operating_expenses": 24811133394.0, "operating_result": 11641297208.0, "other_expenses": 1940904593.0, "other_income": null, "source": "PYG AGOSTO 2025.pdf", "total_expenses": 36337895144.0}, {"label": "Septiembre 2025", "year": 2025, "month": "SEPTIEMBRE", "month_order": 9, "cost_of_sales": 11129362736.0, "operating_expenses": 27878974344.0, "operating_result": 13165642108.0, "other_expenses": 2158729845.0, "other_income": null, "source": "PYG SEPTIEMBRE 2025.pdf", "total_expenses": 41167066925.0}, {"label": "Octubre 2025", "year": 2025, "month": "OCTUBRE", "month_order": 10, "cost_of_sales": 11488878693.0, "operating_expenses": 30829778279.0, "operating_result": 13775882909.0, "other_expenses": 2234741606.0, "other_income": null, "source": "PYG OCTUBRE 2025.pdf", "total_expenses": 44553398578.0}, {"label": "Diciembre 2025", "year": 2025, "month": "DICIEMBRE", "month_order": 12, "cost_of_sales": 13428989693.0, "operating_expenses": 37813925787.0, "operating_result": 14757884334.0, "other_expenses": 3708795150.0, "other_income": null, "source": "PYG DICIEMBRE 2025.pdf", "total_expenses": 54951710630.0}, {"label": "Enero 2026", "year": 2026, "month": "ENERO", "month_order": 1, "cost_of_sales": 644377945.0, "operating_expenses": 3017919793.0, "operating_result": 2256750538.0, "other_expenses": 36888346.0, "other_income": null, "source": "PYG ENERO 2026.pdf", "total_expenses": 3699186084.0}, {"label": "Febrero 2026", "year": 2026, "month": "FEBRERO", "month_order": 2, "cost_of_sales": 1216316845.0, "operating_expenses": 4820609825.0, "operating_result": 3487535570.0, "other_expenses": 103066566.0, "other_income": null, "source": "PYG FEBRERO 2026.pdf", "total_expenses": 6139993236.0}, {"label": "Marzo 2026", "year": 2026, "month": "MARZO", "month_order": 3, "cost_of_sales": 2158190950.0, "operating_expenses": 7624316538.0, "operating_result": 5356365388.0, "other_expenses": 228431600.0, "other_income": null, "source": "PYG MARZO 2026.pdf", "total_expenses": 10010939088.0}, {"label": "Abril 2026", "year": 2026, "month": "ABRIL", "month_order": 4, "cost_of_sales": 3358043535.0, "operating_expenses": 9055150174.0, "operating_result": 5587359009.0, "other_expenses": 286159891.0, "other_income": null, "source": "PYG ABRIL 2026.pdf", "total_expenses": 12699353600.0}, {"label": "Mayo 2026", "year": 2026, "month": "MAYO", "month_order": 5, "cost_of_sales": 4351881709.0, "operating_expenses": 10873967702.0, "operating_result": 6412347911.0, "other_expenses": 422168369.0, "other_income": null, "source": "PYG MAYO 2026.pdf", "total_expenses": 15648017780.0}];
+    const annual = {"2025": {"cost_of_sales": 78783054479.0, "operating_expenses": 205176959912.0, "operating_result": 99371015284.0, "other_expenses": 17992425713.0, "total_expenses": 301952440104.0}, "2026": {"cost_of_sales": 11728810984.0, "operating_expenses": 35391964032.0, "operating_result": 23100358416.0, "other_expenses": 1076714772.0, "total_expenses": 48197489788.0}};
+    const participation = [{"name": "Costo de ventas", "value": 90511865463.0, "percentage": 25.849459827370925}, {"name": "Gastos operacionales", "value": 240568923944.0, "percentage": 68.70454722587004}, {"name": "Otros gastos", "value": 19069140485.0, "percentage": 5.445992946759028}];
+    const monthlyChanges = [{"label": "Enero 2025", "change": null, "pct": null}, {"label": "Febrero 2025", "change": 1944917925.0, "pct": 115.27103761949347}, {"label": "Marzo 2025", "change": 1890594575.0, "pct": 52.051317515312135}, {"label": "Abril 2025", "change": 1909020273.0, "pct": 34.56636187275387}, {"label": "Mayo 2025", "change": 1648011962.0, "pct": 22.175171150439084}, {"label": "Junio 2025", "change": 320471586.0, "pct": 3.529500066070004}, {"label": "Julio 2025", "change": -124026440.0, "pct": -1.3193919376269294}, {"label": "Agosto 2025", "change": 2365050957.0, "pct": 25.49577590984114}, {"label": "Septiembre 2025", "change": 1524344900.0, "pct": 13.094287284001796}, {"label": "Octubre 2025", "change": 610240801.0, "pct": 4.635100939202896}, {"label": "Diciembre 2025", "change": 982001425.0, "pct": 7.1284100735092855}, {"label": "Enero 2026", "change": -12501133796.0, "pct": -84.70817031137196}, {"label": "Febrero 2026", "change": 1230785032.0, "pct": 54.53793014671257}, {"label": "Marzo 2026", "change": 1868829818.0, "pct": 53.58597154035621}, {"label": "Abril 2026", "change": 230993621.0, "pct": 4.3125067889786015}, {"label": "Mayo 2026", "change": 824988902.0, "pct": 14.765274625652749}];
+    const narrative = ["El resultado operacional acumulado de 2025 fue $99,371,015,284 y el de 2026 fue $23,100,358,416. La variación fue $-76,270,656,868 (-76.75% si aplica)."];
+    const fmtCurrency = (v) => v == null ? 'No disponible' : new Intl.NumberFormat('es-CO', { style:'currency', currency:'COP', maximumFractionDigits:0 }).format(v);
+    const fmtCurrencyShort = (v) => v == null ? 'No disponible' : new Intl.NumberFormat('es-CO', { notation:'compact', compactDisplay:'short', maximumFractionDigits:1 }).format(v);
+    const fmtPct = (v) => v == null ? 'No disponible' : v.toFixed(2) + '%';
+    const trendClass = (v) => v > 0 ? 'positive' : (v < 0 ? 'negative' : 'neutral');
+    const kpis = document.getElementById('kpis');
+    const totalExpenses = Object.values(annual).reduce((acc, item) => acc + (Number(item.total_expenses) || 0), 0);
+    const totalResult = Object.values(annual).reduce((acc, item) => acc + (Number(item.operating_result) || 0), 0);
+    const best = periods.reduce((best, row) => ((row.operating_result || 0) > (best.operating_result || 0) ? row : best), periods[0] || { label:'No disponible', operating_result:0 });
+    const worst = periods.reduce((worst, row) => ((row.operating_result || 0) < (worst.operating_result || 0) ? row : worst), periods[0] || { label:'No disponible', operating_result:0 });
+    kpis.innerHTML = [
+      { label:'Total de gastos', value: fmtCurrency(totalExpenses), small:'Suma de costos, gastos operacionales y otros gastos' },
+      { label:'Resultado operacional acumulado', value: fmtCurrency(totalResult), small:'Acumulado de los periodos analizados', trend:'positive' },
+      { label:'Mejor periodo', value: best.label, small: fmtCurrency(best.operating_result), trend:'positive' },
+      { label:'Peor periodo', value: worst.label, small: fmtCurrency(worst.operating_result), trend:'negative' }
+    ].map(card => '<div class="card kpi"><div class="label">' + card.label + '</div><div class="value ' + (card.trend || 'neutral') + '">' + card.value + '</div><div class="small">' + card.small + '</div></div>').join('');
+    const bars = document.getElementById('bars');
+    const sortedPeriods = [...periods].sort((a, b) => (a.year - b.year) || (a.month_order - b.month_order));
+    const max = Math.max(...sortedPeriods.map(p => p.operating_result || 0), 1);
+    bars.innerHTML = sortedPeriods.map(p => {
+      const val = Number(p.operating_result) || 0;
+      const heightPct = Math.max(6, Math.min(100, (val / max) * 100));
+      const labelParts = (p.label || '').split(' ');
+      const month = labelParts[0] || '';
+      const year = labelParts[1] || '';
+      return '<div class="bar-item" data-value="' + val + '">'
+        + '<span class="valueLabel">' + fmtCurrencyShort(val) + '</span>'
+        + '<div class="tooltip">' + p.label + ' — ' + fmtCurrency(val) + '</div>'
+        + '<div class="bar-fill" style="height:' + heightPct + '%" aria-hidden="true"></div>'
+        + '<div class="periodLabel">' + month + '<br><small>' + year + '</small></div>'
+        + '</div>';
+    }).join('');
+    const monthly = document.getElementById('monthly');
+    monthly.innerHTML = monthlyChanges.map(item => '<tr><td>' + item.label + '</td><td class="' + trendClass(item.change) + '">' + (item.change == null ? 'No disponible' : (item.change > 0 ? '+' : '') + fmtCurrency(item.change)) + '</td><td class="' + trendClass(item.change) + '">' + (item.pct == null ? 'No disponible' : (item.pct > 0 ? '+' : '') + item.pct.toFixed(2) + '%') + '</td><td><span class="pill">' + (item.change > 0 ? 'Crecimiento' : (item.change < 0 ? 'Disminución' : 'Estable')) + '</span></td></tr>').join('');
+    const participationBox = document.getElementById('participation');
+    participationBox.innerHTML = participation.map(item => '<div class="participation-item">'
+      + '<div class="participation-row"><span class="participation-label">' + item.name + '</span><span class="participation-value">' + item.percentage.toFixed(1) + '%</span></div>'
+      + '<div class="progress"><div class="progress-fill" data-percent="' + item.percentage.toFixed(0) + '" style="width:' + item.percentage.toFixed(0) + '%"></div></div>'
+      + '</div>').join('');
+    const insights = document.getElementById('insights');
+    insights.innerHTML = '<div class="insight-list">' + narrative.map((item, index) => '<div class="insight-item">'
+      + '<div class="insight-badge">Insight ' + (index + 1) + '</div>'
+      + '<p>' + item + '</p>'
+      + '</div>').join('') + '</div>';
+    const detail = document.getElementById('detail');
+    detail.innerHTML = periods.map(p => '<tr><td>' + p.label + '</td><td>' + fmtCurrency(p.operating_expenses) + '</td><td class="' + trendClass(p.operating_result) + '">' + fmtCurrency(p.operating_result) + '</td></tr>').join('');
+  </script>
+</body>
+</html>
